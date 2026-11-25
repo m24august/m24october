@@ -3995,7 +3995,7 @@ setupLogin();
       if(String(x.amType)==='3')o.leg+=(+x.bal||0);
       if(String(x.amType)==='1'){
         o.tgt++;
-        o.due+=(+x.f||0);
+        if(!_isAdv(x))o.due+=(+x.f||0);
         if(DONE(x))o.done++;
         var ptm=_paidTM(x);
         if(ptm)o.col+=_recv(x);
