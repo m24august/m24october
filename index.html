@@ -3971,9 +3971,17 @@ setupLogin();
     function _paidTM(x){ /* มีการรับชำระจริงในเดือนนี้ (รวมจ่ายบางส่วน · ไม่รวมจ่ายล่วงหน้าที่จ่ายไปก่อนแล้ว) */
       if(typeof _paidInPeriodLog==='function'&&_paidInPeriodLog(x))return true;
       return _pmYM(x.pdate)===PER;}
-    function _recv(x){ /* ยอดรับชำระจริง = สูตรเดียวกับระบบ (_paidSum จาก log, รองรับหลายงวด) */
-      var s=(typeof _paidSum==='function')?_paidSum(x):0;
-      return s||(+x.pl||0)||(+x.f||0);}
+    function _recv(x){ /* ยอดรับชำระ "เฉพาะเดือน period" (ตรรกะเดียวกับหน้า ประวัติรับชำระ · ไม่ใช้ _paidSum สะสมข้ามเดือน) */
+      var _sp=((typeof SYNC!=='undefined'&&SYNC.period)?SYNC.period:'').split('-');
+      var _py=(parseInt(_sp[0])||0)-543, _pm=parseInt(_sp[1])||0;
+      function _inMon(ds){var p=String(ds||'').split('/');if(p.length<3)return false;var mm=parseInt(p[1]),yy=parseInt(p[2]);if(yy>2400)yy-=543;return mm===_pm&&yy===_py;}
+      var st=x.statusTag, sz=(st==='ยึดรถ'||st==='คืนรถ'||st==='คืนรถเอง');
+      if(x.pdate&&(+x.pd>0)&&(!sz||(+x.pl>0))&&_inMon(x.pdate)){
+        if(st==='ปิดบัญชี')return (+x.closeAmt||0);
+        if(sz)return (+x.pl||0);
+        return (+x.pl||+x.f||0);
+      }
+      return 0;}
     function _isAdv(x){ /* ล่วงหน้า = สูตรเดียวกับ ST.adv ของระบบเป๊ะ (นับผลงานได้ แต่วันรับชำระไม่อยู่ในเดือนนี้) */
       var closed=(x.statusTag==='ปิดบัญชี'||x.closeType||x.closeDate);
       if(!closed&&_pp2(x))return false;
@@ -3997,8 +4005,7 @@ setupLogin();
         o.tgt++;
         if(!_isAdv(x))o.due+=(+x.f||0);
         if(DONE(x))o.done++;
-        var ptm=_paidTM(x);
-        if(ptm)o.col+=_recv(x);
+        o.col+=_recv(x);  /* ยอดเก็บได้ = ยอดรับจริงเฉพาะเดือน period เท่านั้น (ตรงกับหน้า ประวัติรับชำระ) */
         var _xb=BASE[String(x.cno)]||x;         // เรคคอร์ด baseline 1 ต.ค.
         if(_isAdv(_xb)){o.pre++; if((+x.pd||0)>0)o.rep++;}  // ตั้งต้น=ล่วงหน้า 1 ต.ค. · ซ้ำ=เดือนนี้จ่ายแล้ว
       }
